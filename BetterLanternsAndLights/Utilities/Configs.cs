@@ -44,8 +44,11 @@ namespace BetterLanternsAndLights
         internal static void UpdateDCGateLights()
         {
             if (SceneManager.GetSceneByName(DragonCliffs.DRAGON_CLIFFS_SCENE).isLoaded)
+                if (DragonCliffs.DCGateLightGOs == null)
+                    return;
                 foreach (var light in DragonCliffs.DCGateLightGOs)
-                    if (light != null) light.SetActive(addDcGateLights.Value);            
+                    if (light != null)
+                        light.SetActive(addDcGateLights.Value);            
         }
 
         internal static void UpdatePlayerLight()

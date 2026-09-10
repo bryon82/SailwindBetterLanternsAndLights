@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v1.1.3] - 2026-09-10
+
+### Fixed
+- Exception thrown when a coroutine is trying to start on an inactive light.
+- Exception thrown when BepInEx config file is updated before DC gate lights can initialize.
+
 ## [v1.1.2] - 2026-08-25
 
 ### Fixed

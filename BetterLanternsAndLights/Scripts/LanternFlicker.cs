@@ -61,6 +61,9 @@ namespace BetterLanternsAndLights
 
         internal void SetFlicker(bool enable)
         {
+            if (!gameObject.activeInHierarchy)
+                return;
+
             if (enableLanternFlicker.Value && enable && flickerCoroutine == null)
             {
                 flickerCoroutine = StartCoroutine(Flicker());
