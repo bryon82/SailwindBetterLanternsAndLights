@@ -75,6 +75,7 @@
     <Compile Include="Scenes\DragonCliffs.cs" />
     <Compile Include="Scripts\InventoryLantern.cs" />
     <Compile Include="Scripts\LanternFlicker.cs" />
+    <Compile Include="Scripts\LanternFlickerManager.cs" />
     <Compile Include="Utilities\Configs.cs" />
     <Compile Include="Utilities\Extensions.cs" />
   </ItemGroup>

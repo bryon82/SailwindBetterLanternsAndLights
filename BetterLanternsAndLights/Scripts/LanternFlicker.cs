@@ -1,5 +1,4 @@
-﻿using System.Collections;
-using UnityEngine;
+﻿using UnityEngine;
 using static BetterLanternsAndLights.Configs;
 
 namespace BetterLanternsAndLights
@@ -7,35 +6,52 @@ namespace BetterLanternsAndLights
     internal class LanternFlicker : MonoBehaviour
     {
         private bool isStreetLight = false;
-        internal Coroutine flickerCoroutine;
+        internal bool IsFlickering { get; private set; } = false;
+
+        private Light light;
+        private Renderer paperRenderer;
         private Material paperMaterial;
+
         private Material paperOnMat;
         private Material paperOffMat;
-        private Light light;
         private Color baseEmission;
+
+        private float slowTime;
+        private float fastTime;
+
         private float minIntensity = 1f;
         internal float maxIntensity = 1.5f;
+
         private float minEmission = 0.5f;
         private float maxEmission = 0.8f;
+
         private float minWindSpeed = 20f;
         private float maxWindSpeed = 40f;
+
         private float minFlickerSpeed = 0.5f;
         private float maxFlickerSpeed = 2f;
+
         private float minFastSpeed = 6f;
         private float maxFastSpeed = 15f;
+
         private float minFastAmount = 0.2f;
         private float maxFastAmount = 0.5f;
+
         internal float lightIntensity;
         internal bool isInside = false;
 
         private void Awake()
         {
+            Renderer paperRenderer = null;
             light = GetComponentInChildren<Light>();
-            maxIntensity = light.intensity;
-            minIntensity = light.intensity - 0.5f;
+
+            if (light != null)
+            {
+                maxIntensity = light.intensity;
+                minIntensity = light.intensity - 0.5f;
+            }
 
             var shipItemLight = GetComponent<ShipItemLight>();
-            Renderer paperRenderer = null;
             if (shipItemLight != null)
             {
                 paperRenderer = shipItemLight.GetPrivateField<Renderer>("paperRenderer");
@@ -49,6 +65,7 @@ namespace BetterLanternsAndLights
                 paperRenderer = islandStreetlight.GetPrivateField<Renderer>("renderer");
                 paperOffMat = islandStreetlight.GetPrivateField<Material>("offMat");
                 paperOnMat = paperRenderer?.sharedMaterial;
+
                 isStreetLight = true;
             }
 
@@ -57,6 +74,21 @@ namespace BetterLanternsAndLights
 
             if (paperOnMat != null)
                 baseEmission = paperOnMat.GetColor("_EmissionColor");
+
+            // Give each lantern its own flicker pattern.
+            slowTime = Random.value * 100f;
+            fastTime = Random.value * 100f;
+        }
+
+        private void OnEnable()
+        {
+            LanternFlickerManager.Register(this);
+        }
+
+        private void OnDisable()
+        {
+            IsFlickering = false;
+            LanternFlickerManager.Unregister(this);
         }
 
         internal void SetFlicker(bool enable)
@@ -64,60 +96,47 @@ namespace BetterLanternsAndLights
             if (!gameObject.activeInHierarchy)
                 return;
 
-            if (enableLanternFlicker.Value && enable && flickerCoroutine == null)
-            {
-                flickerCoroutine = StartCoroutine(Flicker());
-            }
-            else if (!enable && flickerCoroutine != null)
-            {
-                StopCoroutine(flickerCoroutine);
-                flickerCoroutine = null;
-            }
+            IsFlickering = enable && enableLanternFlicker.Value;
         }
 
-        private IEnumerator Flicker()
+        internal void UpdateFlicker(float deltaTime, float windAmount)
         {
-            var slowTime = Random.value * 100f;
-            var fastTime = Random.value * 100f;
+            if (!IsFlickering || !enableLanternFlicker.Value)
+                return;
 
-            while (true)
-            {
-                var windSpeed = Wind.currentWind.magnitude;
-                if (isInside || isStreetLight)
-                    windSpeed = 0f;
+            if (light == null)
+                return;
 
-                var windAmount = Mathf.InverseLerp(minWindSpeed, maxWindSpeed, windSpeed);
+            // Wind has no effect indoors or on streetlights.
+            if (isInside || isStreetLight)
+                windAmount = 0f;
 
-                var slowSpeed = Mathf.Lerp(minFlickerSpeed, maxFlickerSpeed, windAmount);
-                var fastSpeed = Mathf.Lerp(minFastSpeed, maxFastSpeed, windAmount);
-                slowTime += Time.deltaTime * slowSpeed;
-                fastTime += Time.deltaTime * fastSpeed;
-                var slow = Mathf.PerlinNoise(slowTime, 0f);
-                var fast = Mathf.PerlinNoise(fastTime, 100f);
+            // Calculate flicker speeds.
+            var slowSpeed = Mathf.Lerp(minFlickerSpeed, maxFlickerSpeed, windAmount);
+            var fastSpeed = Mathf.Lerp(minFastSpeed, maxFastSpeed, windAmount);
+            slowTime += deltaTime * slowSpeed;
+            fastTime += deltaTime * fastSpeed;
 
-                var fastAmount = Mathf.Lerp(minFastAmount, maxFastAmount, windAmount);
-                var slowAmount = 1f - fastAmount;
+            // Generate independent slow and fast flickering.
+            var slow = Mathf.PerlinNoise(slowTime, 0f);
+            var fast = Mathf.PerlinNoise(fastTime, 100f);
+            var fastAmount = Mathf.Lerp(minFastAmount, maxFastAmount, windAmount);
+            var slowAmount = 1f - fastAmount;
 
-                var flicker = slow * slowAmount + fast * fastAmount;
-                flicker = Mathf.Clamp01(flicker);
+            var flicker = Mathf.Clamp01(slow * slowAmount + fast * fastAmount);
 
-                lightIntensity = Mathf.Lerp(minIntensity, maxIntensity, flicker);
-                light.intensity = lightIntensity;
+            // Update light intensity.
+            lightIntensity = Mathf.Lerp(minIntensity, maxIntensity, flicker);
+            light.intensity = lightIntensity;
 
-                if (paperOffMat == null)
-                {
-                    yield return null;
-                    continue;
-                }
+            if (paperOffMat == null)
+                return;
 
-                var materialAmount = Mathf.Lerp(0.9f, 1.0f, flicker);
-                paperMaterial.Lerp(paperOffMat, paperOnMat, materialAmount);
+            var materialAmount = Mathf.Lerp(0.9f, 1.0f, flicker);
+            paperMaterial.Lerp(paperOffMat, paperOnMat, materialAmount);
 
-                var emissionStrength = Mathf.Lerp(minEmission, maxEmission, flicker);
-                paperMaterial.SetColor("_EmissionColor", baseEmission * emissionStrength);
-
-                yield return null;
-            }
+            var emissionStrength = Mathf.Lerp(minEmission, maxEmission, flicker);
+            paperMaterial.SetColor("_EmissionColor", baseEmission * emissionStrength);
         }
     }
 }

@@ -1,10 +1,14 @@
 ﻿using HarmonyLib;
+using System.Reflection;
 using UnityEngine;
 
 namespace BetterLanternsAndLights.Patches
 {
     internal class StovePatches
     {
+        private static readonly FieldInfo FuelTriggerLightField =
+            AccessTools.Field(typeof(StoveFuelTrigger), "light");
+
         [HarmonyPatch(typeof(PrefabsDirectory), "PopulateShipItems")]
         internal class AddPaperLanternFlickerPatch
         {
@@ -28,10 +32,14 @@ namespace BetterLanternsAndLights.Patches
                     return;
 
                 var flicker = __instance.GetComponent<LanternFlicker>();
-                if (flicker == null || flicker.flickerCoroutine == null)
+                if (flicker == null || !flicker.IsFlickering)
                     return;
 
-                ___fuelTrigger.GetPrivateField<Light>("light").intensity = flicker.lightIntensity;
+                var light = (Light)FuelTriggerLightField.GetValue(___fuelTrigger);                
+                if (light == null)
+                    return;
+
+                light.intensity = flicker.lightIntensity;
             }
 
             [HarmonyPostfix]
@@ -42,7 +50,7 @@ namespace BetterLanternsAndLights.Patches
                     return;
 
                 var flicker = __instance.GetComponent<LanternFlicker>();
-                if (flicker == null || flicker.flickerCoroutine != null)
+                if (flicker == null || flicker.IsFlickering)
                     return;
 
                 if (heldItem.GetComponent<StoveFuel>() == null)

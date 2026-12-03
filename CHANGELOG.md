@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v1.2.0] - 2026-12-03
+
+### Updated
+- Cached stove light field instead of having a per-frame reflection in stove update.
+- Added a FlickerManager to manage flicker for all lights and lanterns instead of having each light or lantern gather wind info and run its own coroutines.
+
 ## [v1.1.3] - 2026-09-10
 
 ### Fixed

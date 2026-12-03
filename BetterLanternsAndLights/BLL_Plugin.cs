@@ -14,7 +14,7 @@ namespace BetterLanternsAndLights
     {
         public const string PLUGIN_GUID = "com.raddude.betterlanternsandlights";
         public const string PLUGIN_NAME = "Better Lanterns and Lights";
-        public const string PLUGIN_VERSION = "1.1.3";
+        public const string PLUGIN_VERSION = "1.2.0";
 
         public const string DYNAMIC_LIGHTS_GUID = "com.nandbrew.dynamiclights";
         public const string BETTER_NPC_BOATS_GUID = "com.raddude.betternpcboats";
@@ -40,6 +40,11 @@ namespace BetterLanternsAndLights
             _logger = Logger;
 
             Configs.InitializeConfigs();
+
+            var managerObject = new GameObject("LanternFlickerManager");
+            DontDestroyOnLoad(managerObject);
+            managerObject.AddComponent<LanternFlickerManager>();
+
             var harmony = Harmony.CreateAndPatchAll(Assembly.GetExecutingAssembly(), PLUGIN_GUID);
 
             var dynamicLightsLoaded = false;
@@ -62,7 +67,7 @@ namespace BetterLanternsAndLights
                     break;
             }
 
-            SceneManager.sceneLoaded += DragonCliffs.SceneLoaded;
-        }        
+            SceneManager.sceneLoaded += DragonCliffs.SceneLoaded;            
+        }
     }
 }
